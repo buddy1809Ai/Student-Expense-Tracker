@@ -18,7 +18,8 @@ function getApiBaseUrl() {
   if (!url) {
     throw new Error("VITE_API_URL is not configured in frontend/.env");
   }
-  return url;
+  // Ensure base URL ends with /api so paths match backend /api/* routes
+  return url.endsWith("/api") ? url : `${url}/api`;
 }
 
 export function getStoredToken() {

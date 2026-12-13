@@ -10,11 +10,44 @@ const expenseRoutes = require("./routes/expenseRoutes");
 const budgetRoutes = require("./routes/budgetRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 
+function normalizeOrigin(origin) {
+  return String(origin || "").trim().replace(/\/+$/, "");
+}
+
+function getAllowedOrigins() {
+  const fromEnv = (process.env.CLIENT_URL || "")
+    .split(",")
+    .map(normalizeOrigin)
+    .filter(Boolean);
+
+  return new Set([
+    "http://localhost:5173",
+    "https://student-expense-tracker-two-lac.vercel.app",
+    ...fromEnv,
+  ]);
+}
+
 function createApp() {
   const app = express();
 
-  const allowedOrigin = process.env.CLIENT_URL || "http://localhost:5173";
-  app.use(cors({ origin: allowedOrigin }));
+  const allowedOrigins = getAllowedOrigins();
+  const corsOptions = {
+    origin(origin, callback) {
+      // Allow requests with no Origin header (health checks, curl, server calls)
+      if (!origin) {
+        return callback(null, true);
+      }
+      if (allowedOrigins.has(normalizeOrigin(origin))) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  };
+
+  app.use(cors(corsOptions));
+  app.options("*", cors(corsOptions));
   app.use(express.json({ limit: "1mb" }));
 
   app.get("/api/health", (req, res) => {

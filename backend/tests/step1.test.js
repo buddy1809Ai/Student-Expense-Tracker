@@ -208,4 +208,53 @@ describe("Step 1 — Models, Auth (JWT) & Expense CRUD", () => {
     const remainingData = await remainingRes.json();
     assert.equal(remainingData.expenses.length, 1);
   });
+
+  it("5. Allows Vercel production origin and OPTIONS preflight with Authorization header", async () => {
+    const vercelOrigin = "https://student-expense-tracker-two-lac.vercel.app";
+    const preflightRes = await fetch(`${baseUrl}/api/expenses`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: vercelOrigin,
+        "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "authorization,content-type",
+      },
+    });
+    assert.equal(preflightRes.status, 204);
+    assert.equal(preflightRes.headers.get("access-control-allow-origin"), vercelOrigin);
+    const allowedHeaders = (preflightRes.headers.get("access-control-allow-headers") || "").toLowerCase();
+    assert.equal(allowedHeaders.includes("authorization"), true);
+    assert.equal(allowedHeaders.includes("content-type"), true);
+
+    const prevClientUrl = process.env.CLIENT_URL;
+    let customServer;
+    try {
+      process.env.CLIENT_URL = "https://custom-preview.vercel.app/ , https://student-expense-tracker-two-lac.vercel.app/";
+      customServer = http.createServer(createApp());
+      await new Promise((resolve) => customServer.listen(0, "127.0.0.1", resolve));
+      const customBase = `http://127.0.0.1:${customServer.address().port}`;
+
+      const allowedRes = await fetch(`${customBase}/api/health`, {
+        headers: { Origin: "https://custom-preview.vercel.app" },
+      });
+      assert.equal(allowedRes.status, 200);
+      assert.equal(
+        allowedRes.headers.get("access-control-allow-origin"),
+        "https://custom-preview.vercel.app"
+      );
+
+      const blockedRes = await fetch(`${customBase}/api/health`, {
+        headers: { Origin: "https://evil.example.com" },
+      });
+      assert.equal(blockedRes.headers.get("access-control-allow-origin"), null);
+    } finally {
+      if (customServer) {
+        await new Promise((resolve) => customServer.close(resolve));
+      }
+      if (prevClientUrl === undefined) {
+        delete process.env.CLIENT_URL;
+      } else {
+        process.env.CLIENT_URL = prevClientUrl;
+      }
+    }
+  });
 });
