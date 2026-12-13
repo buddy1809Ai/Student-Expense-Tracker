@@ -49,7 +49,7 @@ export function clearStoredToken() {
  * Single fetch wrapper for the entire frontend.
  * Uses VITE_API_URL from env and attaches the stored JWT Bearer token automatically.
  */
-export async function apiRequest(path, { method = "GET", body = null } = {}) {
+export async function apiRequest(path, { method = "GET", body = null, signal } = {}) {
   const baseUrl = getApiBaseUrl();
   const token = getStoredToken();
 
@@ -67,8 +67,12 @@ export async function apiRequest(path, { method = "GET", body = null } = {}) {
       method,
       headers,
       body: body !== null ? JSON.stringify(body) : undefined,
+      signal,
     });
-  } catch {
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      throw err;
+    }
     throw new Error("Cannot reach backend server. Check that backend is running.");
   }
 
@@ -118,13 +122,13 @@ export const budgetApi = {
   },
   save: ({ month = "", monthlyLimit }) =>
     apiRequest("/budget", { method: "PUT", body: { month, monthlyLimit } }),
-  whatif: ({ category, reduction, month = "" }) => {
+  whatif: ({ category, reduction, month = "" }, { signal } = {}) => {
     const params = new URLSearchParams({
       category,
       reduction: String(reduction),
     });
     if (month) params.set("month", month);
-    return apiRequest(`/budget/whatif?${params.toString()}`);
+    return apiRequest(`/budget/whatif?${params.toString()}`, { signal });
   },
 };
 
@@ -154,4 +158,21 @@ export function formatInr(amount) {
     currency: "INR",
     maximumFractionDigits: 2,
   }).format(Number(amount) || 0);
+}
+
+export function formatMonthLabel(monthStr) {
+  const match = /^(\d{4})-(\d{2})$/.exec(String(monthStr || "").trim());
+  if (!match) return monthStr || "";
+  const utcDate = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(utcDate);
+}
+
+export function formatCurrencyText(text) {
+  return String(text || "")
+    .replace(/\bRs\.?\s*(?=\d)/g, "₹")
+    .replace(/\/d(?![a-z])/gi, "/day");
 }

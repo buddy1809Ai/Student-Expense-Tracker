@@ -14,8 +14,24 @@ export default function AuthForm({ onAuthSuccess }) {
     e.preventDefault();
     setError("");
 
+    const trimmedEmail = email.trim();
+    if (mode === "register" && !name.trim()) {
+      setError("Please enter your name.");
+      return;
+    }
+
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
     if (mode === "register" && password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+      setError("Password must be at least 8 characters");
+      return;
+    }
+
+    if (mode === "login" && !password) {
+      setError("Please enter your password.");
       return;
     }
 
@@ -23,8 +39,8 @@ export default function AuthForm({ onAuthSuccess }) {
     try {
       const result =
         mode === "register"
-          ? await authApi.register({ name: name.trim(), email: email.trim(), password })
-          : await authApi.login({ email: email.trim(), password });
+          ? await authApi.register({ name: name.trim(), email: trimmedEmail, password })
+          : await authApi.login({ email: trimmedEmail, password });
 
       onAuthSuccess(result);
     } catch (err) {
@@ -48,18 +64,38 @@ export default function AuthForm({ onAuthSuccess }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-8">
+    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
         <div className="mb-6">
-          <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
-            Student Expense Tracker
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">
+              PL
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              PocketLedger
+            </h1>
           </div>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
-            PocketLedger
-          </h1>
-          <p className="mt-1 text-sm text-slate-600 leading-relaxed">
-            Apna budget daalo, aaj kitna kharch kar sakte ho dekho, aur what-if simulate karo.
+          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+            Manage your money. Spend smarter. Track daily allowance, budget runway, and what-if savings.
           </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleTryDemo}
+          disabled={loading || demoLoading}
+          className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+        >
+          {demoLoading ? "Loading sample month..." : "Try Demo (Sample Student Month)"}
+        </button>
+        <p className="mt-2 text-center text-xs text-slate-500">
+          Shared read-only demo account. Real user accounts remain separate.
+        </p>
+
+        <div className="my-5 flex items-center gap-3 text-xs text-slate-500">
+          <div className="h-px flex-1 bg-slate-200" />
+          <span className="whitespace-nowrap">or sign in with your account</span>
+          <div className="h-px flex-1 bg-slate-200" />
         </div>
 
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 mb-5">
@@ -93,16 +129,16 @@ export default function AuthForm({ onAuthSuccess }) {
           </button>
         </div>
 
-        {error && (
-          <div
-            role="alert"
-            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
-          >
-            {error}
-          </div>
-        )}
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+            >
+              {error}
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
           {mode === "register" && (
             <div>
               <label htmlFor="auth-name" className="block text-xs font-semibold text-slate-700 mb-1">
@@ -111,7 +147,6 @@ export default function AuthForm({ onAuthSuccess }) {
               <input
                 id="auth-name"
                 type="text"
-                required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Rohan Sharma"
@@ -127,7 +162,6 @@ export default function AuthForm({ onAuthSuccess }) {
             <input
               id="auth-email"
               type="email"
-              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@college.edu"
@@ -142,8 +176,6 @@ export default function AuthForm({ onAuthSuccess }) {
             <input
               id="auth-password"
               type="password"
-              required
-              minLength={mode === "register" ? 8 : undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={mode === "register" ? "At least 8 characters" : "Enter password"}
@@ -154,7 +186,7 @@ export default function AuthForm({ onAuthSuccess }) {
           <button
             type="submit"
             disabled={loading || demoLoading}
-            className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="w-full rounded-xl border border-blue-600 bg-white px-4 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50 transition-colors"
           >
             {loading
               ? "Please wait..."
@@ -163,24 +195,6 @@ export default function AuthForm({ onAuthSuccess }) {
               : "Login"}
           </button>
         </form>
-
-        <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
-          <div className="h-px flex-1 bg-slate-200" />
-          <span>or</span>
-          <div className="h-px flex-1 bg-slate-200" />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleTryDemo}
-          disabled={loading || demoLoading}
-          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50 transition-colors"
-        >
-          {demoLoading ? "Loading sample month..." : "Try Demo (Sample Student Month)"}
-        </button>
-        <p className="mt-2 text-center text-xs text-slate-500">
-          Shared read-only demo account. Real user accounts remain separate.
-        </p>
       </div>
     </div>
   );

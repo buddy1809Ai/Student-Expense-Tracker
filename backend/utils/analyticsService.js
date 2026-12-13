@@ -3,6 +3,7 @@ const Expense = require("../models/Expense");
 const Budget = require("../models/Budget");
 const { getIstMonthRange, shiftMonthString } = require("./dateIst");
 const { calculateBudgetRunway } = require("./runwayCalculator");
+const { simulateCategoryWhatIf } = require("./whatIfCalculator");
 
 /**
  * Shared MongoDB aggregation helper to compute category-wise totals inside an IST date range.
@@ -234,9 +235,117 @@ async function getMonthBudgetRunwayData(userId, month) {
   };
 }
 
+/**
+ * Builds concise, factual statements strictly from existing analytics, runway, insights, and what-if helpers.
+ * Omits unavailable metrics (such as budget % when unset or previous month % when previous month had zero spend).
+ */
+async function buildAiFactsData(userId, month) {
+  const [summary, insights, budgetData] = await Promise.all([
+    getMonthSummaryData(userId, month),
+    getMonthInsightsData(userId, month),
+    getMonthBudgetRunwayData(userId, month),
+  ]);
+
+  if (!summary || !insights || !budgetData) return null;
+
+  const { runway } = budgetData;
+  const facts = [];
+
+  // 1. Month total spent and % of budget used (when budget is set)
+  if (runway.monthlyLimit > 0) {
+    const budgetUsedPercent = Math.round((runway.totalSpent / runway.monthlyLimit) * 100);
+    facts.push(
+      `Is mahine ab tak total ₹${runway.totalSpent} kharch hua hai, jo ₹${runway.monthlyLimit} monthly budget ka ${budgetUsedPercent}% hai (remaining budget ₹${runway.remainingBudget}).`
+    );
+  } else {
+    facts.push(
+      `Is mahine ab tak total ₹${runway.totalSpent} kharch hua hai (monthly budget abhi set nahi hai).`
+    );
+  }
+
+  // 2. Top category and share % of total (only when there is spending)
+  const topCat = summary.categoryTotals[0] || null;
+  if (topCat && summary.monthTotal > 0) {
+    const topSharePercent = Math.round((topCat.total / summary.monthTotal) * 100);
+    facts.push(
+      `Sabse badi category ${topCat.category} hai: is mahine ₹${topCat.total} (total spend ka ${topSharePercent}%).`
+    );
+
+    const secondCat = summary.categoryTotals[1] || null;
+    if (secondCat) {
+      const secondSharePercent = Math.round((secondCat.total / summary.monthTotal) * 100);
+      facts.push(
+        `Doosri category ${secondCat.category} hai: is mahine ₹${secondCat.total} (total spend ka ${secondSharePercent}%).`
+      );
+    }
+  }
+
+  // 3. Daily allowance & daily burn rate (only include available parts)
+  if (runway.monthlyLimit > 0) {
+    if (runway.dailyBurnRate > 0 && runway.daysLeft !== null) {
+      facts.push(
+        `Daily burn rate ₹${runway.dailyBurnRate}/day hai aur baaki dinon ke liye daily allowance ₹${runway.dailyAllowance}/day hai (estimated runway ${runway.daysLeft} days).`
+      );
+    } else if (runway.status === "EXHAUSTED") {
+      facts.push(
+        `Daily burn rate ₹${runway.dailyBurnRate}/day hai aur budget exhaust ho chuka hai (daily allowance ₹0/day).`
+      );
+    } else {
+      facts.push(`Daily allowance ₹${runway.dailyAllowance}/day hai.`);
+    }
+  } else if (runway.dailyBurnRate > 0) {
+    facts.push(`Abhi tak daily burn rate ₹${runway.dailyBurnRate}/day hai.`);
+  }
+
+  // 4. What-If 20% reduction impact on top category using simulateCategoryWhatIf
+  if (topCat && topCat.total > 0 && runway.daysRemaining > 0) {
+    const topWhatIf = simulateCategoryWhatIf({
+      category: topCat.category,
+      reductionPercent: 20,
+      categorySpent: topCat.total,
+      totalSpent: runway.totalSpent,
+      monthlyLimit: runway.monthlyLimit,
+      month,
+    });
+
+    if (topWhatIf.projectedSavings > 0) {
+      if (runway.monthlyLimit > 0 && topWhatIf.runwayGainDays > 0) {
+        facts.push(
+          `Agar ${topWhatIf.category} ko 20% kam karo toh month-end tak ₹${topWhatIf.projectedSavings} bachega aur runway +${topWhatIf.runwayGainDays} days badh kar ${topWhatIf.newDaysLeft} days ho jayega.`
+        );
+      } else {
+        facts.push(
+          `Agar ${topWhatIf.category} ko 20% kam karo toh month-end tak ₹${topWhatIf.projectedSavings} bachega.`
+        );
+      }
+    }
+  }
+
+  // 5. Previous month % change (only when previous month had recorded spend)
+  if (insights.previousTotal > 0 && insights.overallChangePercent !== null) {
+    const changeText =
+      insights.overallChangePercent > 0
+        ? `${insights.overallChangePercent}% zyada`
+        : insights.overallChangePercent < 0
+        ? `${Math.abs(insights.overallChangePercent)}% kam`
+        : "0% (barabar)";
+    facts.push(
+      `Pichle mahine (₹${insights.previousTotal}) ke mukable is mahine total spend (₹${insights.currentTotal}) ${changeText} hai.`
+    );
+  }
+
+  return {
+    summary,
+    insights,
+    budgetData,
+    facts,
+  };
+}
+
 module.exports = {
   aggregateCategoryTotals,
   getMonthSummaryData,
   getMonthInsightsData,
   getMonthBudgetRunwayData,
+  buildAiFactsData,
 };

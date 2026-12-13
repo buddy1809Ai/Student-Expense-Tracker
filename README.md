@@ -1,4 +1,4 @@
-# PocketLedger — Student Expense Tracker (MERN)
+# PocketLedger
 
 Student apna budget daalta hai, app batata hai ki aaj kitna kharch kar sakta hai, aur 'agar main ye kam karun toh' ka jawab deta hai.
 
@@ -17,7 +17,7 @@ Built with **MongoDB, Express.js, React 18, Node.js, Tailwind CSS, Recharts, JWT
 | Category Pie & 6-Month Bar Charts | MongoDB `$match` + `$group` category totals and `$dateToString` (`Asia/Kolkata`) bar trend plotted with Recharts | Code (`analyticsService.js`, `ChartsPanel.jsx`) |
 | Month-over-Month Insights | Compares selected month vs previous month category-wise `%` change (returns `New spend` instead of dividing by 0) | Code (`analyticsService.js`, `InsightsCard.jsx`) |
 | Budget, Daily Allowance & Runway | Computes `remainingBudget / daysRemaining` (including today in IST) and `remainingBudget / dailyBurnRate` | Code (`runwayCalculator.js`, `RunwayCard.jsx`) |
-| What-If Category Cut Simulator | Debounced (`300ms`) projection showing daily/month-end savings and runway days gained for a `0–100%` cut | Code (`whatIfCalculator.js`, `WhatIfSlider.jsx`) |
+| What-If Category Cut Simulator | Debounced (`300ms`) projection showing daily/month-end savings and runway days gained for a `0-100%` cut | Code (`whatIfCalculator.js`, `WhatIfSlider.jsx`) |
 | Smart Savings Tips | Sends **aggregate numbers only** (no name, email, or notes) to Google Gemini for 3 short Hinglish tips (`5/day` limit per user; sample tips in demo mode) | **Google Gemini REST API** (`aiRoutes.js`) |
 
 ---
@@ -101,7 +101,7 @@ Edit `backend/.env` with your values:
 - `MONGO_URI` (your MongoDB connection string)
 - `JWT_SECRET` (random secret string)
 - `CLIENT_URL=http://localhost:5173`
-- `AI_API_KEY` and `AI_MODEL` (optional; leave blank/placeholder if you want AI tips disabled until needed — the app still works and returns `503 "suggestions abhi available nahi"` when clicked)
+- `AI_API_KEY` and `AI_MODEL` (optional; leave blank/placeholder if you want AI tips disabled until needed - the app still works and returns `503 "suggestions abhi available nahi"` when clicked)
 
 Optional manual demo seed (`POST /api/auth/demo` also seeds automatically if demo user is empty):
 ```bash
@@ -182,7 +182,7 @@ Open `http://localhost:5173` in your browser.
 ## Known Limitations
 
 1. **Manual Entry Only:** Only expenses entered through the Quick Add form (and pre-seeded demo entries) are tracked. Bank/UPI CSV import, receipt scanning, budget email alerts, and recurring expenses are not implemented.
-2. **Early-Month & Lump-Sum Bias in Runway / What-If:** Daily burn rate (`totalSpent / daysElapsed`), daily allowance, and the what-if projection assume uniform daily spending. In the first few days of a month—or right after one large lump-sum expense like hostel rent or exam fees—runway and burn estimates skew heavily.
+2. **Early-Month & Lump-Sum Bias in Runway / What-If:** Daily burn rate (`totalSpent / daysElapsed`), daily allowance, and the what-if projection assume uniform daily spending. In the first few days of a month, or right after one large lump-sum expense like hostel rent or exam fees, runway and burn estimates skew heavily.
 3. **AI Tips Are Generated Text, Not Financial Advice:** Suggestions from `POST /api/ai/suggestions` are generated text from Google Gemini using aggregate numbers only. Free-tier rate limits or model availability on Google AI Studio can change or return `503`.
 4. **In-Memory Daily AI Rate Limit:** The 5-requests-per-day per-user quota lives in Node server memory (`dailyAiUsageMap`), so it resets whenever the backend restarts or sleeps.
 5. **Shared Read-Only Demo Account:** Clicking **Try Demo** logs into a single shared `demo@student.local` account (`isDemo: true`). Writes (`POST`/`PUT`/`DELETE` expenses and `PUT` budget) return `403`, and AI tips return canned sample Hinglish tips without calling Gemini.

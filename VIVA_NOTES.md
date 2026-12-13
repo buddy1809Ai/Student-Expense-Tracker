@@ -1,6 +1,6 @@
-# VIVA_NOTES — Student Expense Tracker (MERN)
+# VIVA_NOTES - PocketLedger
 
-Quick viva reference: exact file paths, function/route names, and 2–3 line flow (`request -> processing -> DB change`).
+Quick viva reference: exact file paths, function/route names, and 2-3 line flow (`request -> processing -> DB change`).
 
 ---
 
@@ -33,7 +33,7 @@ Quick viva reference: exact file paths, function/route names, and 2–3 line flo
 - **Flow:**
   - `GET /api/expenses/summary` calls `getMonthSummaryData()`: first `$match` (userId + IST month bounds) + `$group` by `"$category"` for the Pie chart, then a 6-month `$group` using `$dateToString` (`timezone: "Asia/Kolkata"`) for the Bar chart.
   - `GET /api/expenses/insights` calls `getMonthInsightsData()` to compare current month vs `shiftMonthString(currentMonth, -1)` and computes `%` changes in JS, returning `null` (status `"new_spend"`) instead of dividing by zero when the previous month total is `0`.
-  - Read-only queries — no documents are modified in MongoDB.
+  - Read-only queries - no documents are modified in MongoDB.
 
 ---
 
@@ -46,7 +46,7 @@ Quick viva reference: exact file paths, function/route names, and 2–3 line flo
 - **Flow:**
   - `PUT /api/budget` upserts `{ userId, month, monthlyLimit }` in `budgets` (`findOneAndUpdate` with `upsert: true`), and `GET /api/budget` runs `getMonthBudgetRunwayData()` to sum the month's spent total via `$group`.
   - `calculateDailyAllowance()` divides `(remainingBudget / daysRemaining)` (`daysInMonth - today + 1` in IST), returning `0` if budget is unset, exhausted, or the month is finished (`daysRemaining === 0`); `calculateBudgetRunway()` computes `dailyBurnRate = totalSpent / daysElapsed` and `daysLeft = remainingBudget / dailyBurnRate` (avoiding divide-by-zero when `totalSpent === 0`).
-  - **Aaj ka kharcha allowance mein kaise count hota hai:** Aaj ka kharcha `totalSpent` mein gina jaata hai jo `remainingBudget` (`monthlyLimit - totalSpent`) ko turant kam karta hai, jabki `daysRemaining` mein aaj ka din shamil rehta hai — isliye `dailyAllowance` hamesha aaj samet bache dinon ka safe average batata hai bina double-counting ke.
+  - **Aaj ka kharcha allowance mein kaise count hota hai:** Aaj ka kharcha `totalSpent` mein gina jaata hai jo `remainingBudget` (`monthlyLimit - totalSpent`) ko turant kam karta hai, jabki `daysRemaining` mein aaj ka din shamil rehta hai, isliye `dailyAllowance` hamesha aaj samet bache dinon ka safe average batata hai bina double-counting ke.
 
 ---
 

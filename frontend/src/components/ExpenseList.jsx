@@ -80,29 +80,29 @@ export default function ExpenseList({
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Expenses</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-base font-bold text-slate-900">Expense History</h2>
+          <p className="text-xs text-slate-500 tabular-nums">
             {expenses.length} {expenses.length === 1 ? "entry" : "entries"} · Total{" "}
             <span className="font-semibold text-slate-800">{formatInr(filteredTotal)}</span>
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <input
               aria-label="Filter by month"
               type="month"
               value={selectedMonth}
               onChange={(e) => onMonthChange?.(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-blue-500"
+              className="flex-1 sm:flex-initial rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
             />
             {selectedMonth && (
               <button
                 type="button"
                 onClick={() => onMonthChange?.("")}
-                className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 whitespace-nowrap"
               >
-                All
+                All months
               </button>
             )}
           </div>
@@ -111,7 +111,7 @@ export default function ExpenseList({
             aria-label="Filter by category"
             value={selectedCategory}
             onChange={(e) => onCategoryChange?.(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-blue-500"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
           >
             <option value="All">All Categories</option>
             {EXPENSE_CATEGORIES.map((cat) => (
@@ -126,7 +126,7 @@ export default function ExpenseList({
       {actionError && (
         <div
           role="alert"
-          className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
+          className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
         >
           {actionError}
         </div>
@@ -141,13 +141,13 @@ export default function ExpenseList({
       )}
 
       {!loading && error && (
-        <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           <p>{error}</p>
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
-              className="mt-2 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+              className="mt-2 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
             >
               Retry
             </button>
@@ -161,7 +161,7 @@ export default function ExpenseList({
             No expenses found for this filter.
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Try changing the month/category filter or add an expense above.
+            Try changing the month or category filter, or add an expense from the dashboard.
           </p>
         </div>
       )}
@@ -173,79 +173,99 @@ export default function ExpenseList({
             const isBusy = actionLoadingId === item.id;
 
             return (
-              <div key={item.id} className="py-3">
+              <div key={item.id} className="py-3 first:pt-1 last:pb-1">
                 {isEditing ? (
                   <form
                     onSubmit={(e) => handleSaveEdit(e, item.id)}
-                    className="rounded-xl border border-blue-200 bg-blue-50/40 p-3 space-y-2.5"
+                    className="rounded-xl border border-blue-200 bg-blue-50/40 p-3.5 space-y-3"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Amount (INR)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0.01"
+                          required
+                          value={editForm.amount}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, amount: e.target.value }))
+                          }
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Category
+                        </label>
+                        <select
+                          value={editForm.category}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, category: e.target.value }))
+                          }
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-blue-500"
+                        >
+                          {EXPENSE_CATEGORIES.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Date (IST)
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          value={editForm.date}
+                          onChange={(e) =>
+                            setEditForm((prev) => ({ ...prev, date: e.target.value }))
+                          }
+                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-blue-500"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Note
+                      </label>
                       <input
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        required
-                        value={editForm.amount}
+                        type="text"
+                        maxLength={200}
+                        value={editForm.note}
                         onChange={(e) =>
-                          setEditForm((prev) => ({ ...prev, amount: e.target.value }))
+                          setEditForm((prev) => ({ ...prev, note: e.target.value }))
                         }
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
-                      />
-                      <select
-                        value={editForm.category}
-                        onChange={(e) =>
-                          setEditForm((prev) => ({ ...prev, category: e.target.value }))
-                        }
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
-                      >
-                        {EXPENSE_CATEGORIES.map((cat) => (
-                          <option key={cat} value={cat}>
-                            {cat}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="date"
-                        required
-                        value={editForm.date}
-                        onChange={(e) =>
-                          setEditForm((prev) => ({ ...prev, date: e.target.value }))
-                        }
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                        placeholder="Note"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-blue-500"
                       />
                     </div>
-                    <input
-                      type="text"
-                      maxLength={200}
-                      value={editForm.note}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, note: e.target.value }))
-                      }
-                      placeholder="Note"
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
-                    />
                     <div className="flex items-center gap-2">
                       <button
                         type="submit"
                         disabled={isBusy}
-                        className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                        className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                       >
                         {isBusy ? "Saving..." : "Save"}
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                       >
                         Cancel
                       </button>
                     </div>
                   </form>
                 ) : (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl px-1 sm:px-2 py-0.5 hover:bg-slate-50/70 transition-colors">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                        <span className="inline-flex rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
                           {item.category}
                         </span>
                         <span className="text-xs text-slate-500 tabular-nums">
@@ -267,7 +287,7 @@ export default function ExpenseList({
                           disabled={isDemo || isBusy}
                           onClick={() => startEdit(item)}
                           title={isDemo ? "Read-only in demo mode" : "Edit expense"}
-                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed"
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed"
                         >
                           Edit
                         </button>
@@ -276,7 +296,7 @@ export default function ExpenseList({
                           disabled={isDemo || isBusy}
                           onClick={() => handleDelete(item.id)}
                           title={isDemo ? "Read-only in demo mode" : "Delete expense"}
-                          className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-45 disabled:cursor-not-allowed"
+                          className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-45 disabled:cursor-not-allowed"
                         >
                           {isBusy ? "..." : "Delete"}
                         </button>
