@@ -121,31 +121,31 @@ export default function RunwayCard({
         )}
 
         {!loading && !error && runway && (
-          <div className="mt-4 space-y-4">
+          <div className="mt-4 space-y-5 md:space-y-4">
             {runway.status === "NO_BUDGET" && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 md:p-3.5 text-xs text-slate-700 leading-relaxed">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 md:p-3.5 text-[13px] md:text-xs text-slate-700 leading-relaxed">
                 <p className="font-semibold text-slate-900">Monthly budget is not set yet.</p>
-                <p className="mt-1 text-slate-600">{formatCurrencyText(runway.message)}</p>
+                <p className="mt-1 md:mt-0.5 text-slate-600">{formatCurrencyText(runway.message)}</p>
               </div>
             )}
 
             {runway.status === "NO_SPEND_YET" && (
-              <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3.5 md:p-3.5 text-xs text-blue-800 leading-relaxed">
+              <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3.5 md:p-3.5 text-[13px] md:text-xs text-blue-800 leading-relaxed">
                 <p className="font-semibold">No expenses recorded in this month yet.</p>
-                <p className="mt-1">{formatCurrencyText(runway.message)}</p>
+                <p className="mt-1 md:mt-0.5">{formatCurrencyText(runway.message)}</p>
               </div>
             )}
 
             {runway.status === "EXHAUSTED" && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 md:p-3.5 text-xs text-red-800 leading-relaxed">
+              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 md:p-3.5 text-[13px] md:text-xs text-red-800 leading-relaxed">
                 <p className="font-semibold">Budget exhausted - daily allowance is {formatInr(0)}.</p>
-                <p className="mt-1">{formatCurrencyText(runway.message)}</p>
+                <p className="mt-1 md:mt-0.5">{formatCurrencyText(runway.message)}</p>
               </div>
             )}
 
             {(runway.status === "ON_TRACK" || runway.status === "AT_RISK") && (
               <div
-                className={`rounded-xl border px-4 py-3.5 md:p-3.5 text-xs leading-relaxed ${
+                className={`rounded-xl border px-4 py-3.5 md:p-3.5 text-[13px] md:text-xs leading-relaxed ${
                   runway.status === "ON_TRACK"
                     ? "border-green-200 bg-green-50 text-green-900"
                     : "border-amber-200 bg-amber-50 text-amber-900"
@@ -155,58 +155,58 @@ export default function RunwayCard({
               </div>
             )}
 
-            {/* Mobile (< 768px): clean compact horizontal rows with subtle dividers */}
-            <div className="md:hidden divide-y divide-slate-100 border-t border-slate-100">
-              <div className="py-3 flex items-center justify-between gap-3">
+            {/* Mobile (< 768px): clean horizontal metric rows with subtle dividers */}
+            <div className="md:hidden divide-y divide-slate-100 border-t border-b border-slate-100">
+              <div className="py-3.5 flex items-baseline justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-700">Daily Allowance</p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="mt-0.5 text-[11px] text-slate-500">
                     For {runway.daysRemaining} remaining {runway.daysRemaining === 1 ? "day" : "days"}
                   </p>
                 </div>
-                <p className="text-sm font-bold text-blue-600 tabular-nums whitespace-nowrap shrink-0">
+                <p className="text-base font-bold text-blue-600 tabular-nums whitespace-nowrap shrink-0">
                   {formatInr(runway.dailyAllowance)}
                 </p>
               </div>
 
-              <div className="py-3 flex items-center justify-between gap-3">
+              <div className="py-3.5 flex items-baseline justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-700">Daily Burn Rate</p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="mt-0.5 text-[11px] text-slate-500">
                     Over {runway.daysElapsed} elapsed {runway.daysElapsed === 1 ? "day" : "days"}
                   </p>
                 </div>
-                <p className="text-sm font-bold text-slate-900 tabular-nums whitespace-nowrap shrink-0">
+                <p className="text-base font-bold text-slate-900 tabular-nums whitespace-nowrap shrink-0">
                   {formatInr(runway.dailyBurnRate)}/day
                 </p>
               </div>
 
-              <div className="py-3 flex items-center justify-between gap-3">
+              <div className="py-3.5 flex items-baseline justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-700">Estimated Runway</p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="mt-0.5 text-[11px] text-slate-500 leading-snug">
                     {lastsWholeMonth
-                      ? runway.daysLeft > 365
-                        ? "365+ days at current pace"
-                        : `~${runway.daysLeft} days at current pace`
+                      ? "Budget lasts the whole month"
                       : runway.estimatedExhaustionDate
-                      ? `Est. ${runway.estimatedExhaustionDate}`
+                      ? `Est. depletion: ${runway.estimatedExhaustionDate}`
                       : "At current spending pace"}
                   </p>
                 </div>
-                <p className="text-sm font-bold text-slate-900 tabular-nums text-right shrink-0">
+                <p className="text-sm font-bold text-slate-900 tabular-nums whitespace-nowrap shrink-0">
                   {runway.daysLeft === null
                     ? "No burn yet"
+                    : runway.daysLeft > 365
+                    ? "365+ days"
                     : lastsWholeMonth
-                    ? "Budget lasts the whole month"
+                    ? `~${runway.daysLeft} days`
                     : `${runway.daysLeft} days`}
                 </p>
               </div>
 
-              <div className="py-3 flex items-center justify-between gap-3">
+              <div className="py-3.5 flex items-baseline justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-slate-700">Monthly vs Remaining</p>
-                  <p className="text-[11px] text-slate-500 tabular-nums">
+                  <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
                     {runway.monthlyLimit > 0
                       ? `Out of ${formatInr(runway.monthlyLimit)} limit`
                       : "Set monthly limit below"}
@@ -286,7 +286,7 @@ export default function RunwayCard({
         )}
       </div>
 
-      <form onSubmit={handleSaveBudget} className="mt-5 pt-4 border-t border-slate-100 space-y-3 md:space-y-2">
+      <form onSubmit={handleSaveBudget} className="mt-6 pt-5 md:mt-5 md:pt-4 border-t border-slate-100 space-y-3 md:space-y-2">
         <label htmlFor="monthly-budget-input" className="block text-xs font-semibold text-slate-700">
           Update Monthly Budget (INR)
         </label>
@@ -310,7 +310,7 @@ export default function RunwayCard({
           <button
             type="submit"
             disabled={isDemo || saving}
-            className="w-full md:w-auto min-h-[44px] md:min-h-0 rounded-xl bg-blue-600 px-4 py-2.5 md:py-2 text-sm md:text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="w-full md:w-auto min-h-[44px] md:min-h-0 rounded-xl bg-blue-600 px-4 py-2.5 md:py-2 text-sm md:text-xs font-semibold text-white shadow-sm md:shadow-none hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 transition-colors"
           >
             {saving ? "Saving..." : isDemo ? "Read-Only Demo" : "Save Budget"}
           </button>
