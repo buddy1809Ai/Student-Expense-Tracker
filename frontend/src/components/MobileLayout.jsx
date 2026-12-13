@@ -189,22 +189,6 @@ export default function MobileLayout({
               progressBarWidth={progressBarWidth}
             />
 
-            <div className="rounded-2xl border border-blue-200 bg-white px-4 py-3 shadow-sm flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-900">Quick Add Expense</p>
-                <p className="text-xs text-slate-500">
-                  {isDemo ? "Preview quick entry form (demo read-only)" : "Log amount, category & note in IST"}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsQuickAddOpen(true)}
-                className="shrink-0 min-h-[40px] rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition-colors"
-              >
-                + Quick Add
-              </button>
-            </div>
-
             <RunwayCard
               month={analyticsMonth}
               data={budgetData}
