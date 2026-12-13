@@ -7,21 +7,30 @@ export default function WhatIfSlider({
   month,
   categoryTotals = [],
   refreshTick = 0,
+  category: controlledCategory,
+  reduction: controlledReduction,
+  onCategoryChange,
+  onReductionChange,
 }) {
-  const [category, setCategory] = useState("Food");
-  const [reduction, setReduction] = useState(20);
+  const [localCategory, setLocalCategory] = useState("Food");
+  const [localReduction, setLocalReduction] = useState(20);
   const [simulation, setSimulation] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryTick, setRetryTick] = useState(0);
 
-  // Default to highest-spending category if Food has 0 spend
+  const category = controlledCategory ?? localCategory;
+  const reduction = controlledReduction ?? localReduction;
+  const setCategory = onCategoryChange || setLocalCategory;
+  const setReduction = onReductionChange || setLocalReduction;
+
+  // Default to highest-spending category if current selection has 0 spend
   useEffect(() => {
     if (categoryTotals.length > 0 && !categoryTotals.some((c) => c.category === category)) {
       const firstValid = categoryTotals.find((c) => WHATIF_CATEGORIES.includes(c.category));
       if (firstValid) setCategory(firstValid.category);
     }
-  }, [categoryTotals, category]);
+  }, [categoryTotals, category, setCategory]);
 
   // Debounce and cancel stale backend simulation requests when dragging slider
   useEffect(() => {

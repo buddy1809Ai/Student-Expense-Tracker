@@ -6,3 +6,13 @@ body {
   background-color: #f8fafc;
   color: #0f172a;
 }
+
+/* Keep form controls at least 16px on phones (< 768px) to prevent iOS Safari auto-zoom */
+@media (max-width: 767px) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+  }
+}

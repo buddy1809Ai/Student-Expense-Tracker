@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { EXPENSE_CATEGORIES, expenseApi, getTodayIstDate } from "../api";
 
 const QUICK_CATEGORIES = EXPENSE_CATEGORIES.filter((c) => c !== "Uncategorized");
@@ -15,14 +15,40 @@ const CATEGORY_DOTS = {
   Other: "bg-slate-400",
 };
 
-export default function QuickAdd({ isDemo = false, onExpenseAdded }) {
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState("Food");
-  const [date, setDate] = useState(() => getTodayIstDate());
-  const [note, setNote] = useState("");
+export default function QuickAdd({
+  isDemo = false,
+  draft,
+  onDraftChange,
+  onExpenseAdded,
+  autoFocusAmount = false,
+}) {
+  const [localDraft, setLocalDraft] = useState(() => ({
+    amount: "",
+    category: "Food",
+    date: getTodayIstDate(),
+    note: "",
+  }));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [savedNotice, setSavedNotice] = useState(false);
+  const amountInputRef = useRef(null);
+
+  const currentDraft = draft || localDraft;
+  const { amount, category, date, note } = currentDraft;
+
+  const updateDraft = (patch) => {
+    if (onDraftChange) {
+      onDraftChange((prev) => ({ ...prev, ...patch }));
+    } else {
+      setLocalDraft((prev) => ({ ...prev, ...patch }));
+    }
+  };
+
+  useEffect(() => {
+    if (autoFocusAmount && !isDemo) {
+      amountInputRef.current?.focus();
+    }
+  }, [autoFocusAmount, isDemo]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -48,8 +74,9 @@ export default function QuickAdd({ isDemo = false, onExpenseAdded }) {
         date,
         note: note.trim(),
       });
-      setAmount("");
-      setNote("");
+      if (!onDraftChange) {
+        setLocalDraft((prev) => ({ ...prev, amount: "", note: "" }));
+      }
       setSavedNotice(true);
       onExpenseAdded?.();
     } catch (err) {
@@ -105,15 +132,17 @@ export default function QuickAdd({ isDemo = false, onExpenseAdded }) {
                   ₹
                 </span>
                 <input
+                  ref={amountInputRef}
                   id="quick-amount"
                   type="number"
+                  inputMode="decimal"
                   min="0.01"
                   step="0.01"
                   required
                   disabled={isDemo || loading}
                   value={amount}
                   onChange={(e) => {
-                    setAmount(e.target.value);
+                    updateDraft({ amount: e.target.value });
                     setSavedNotice(false);
                   }}
                   placeholder="120"
@@ -132,7 +161,7 @@ export default function QuickAdd({ isDemo = false, onExpenseAdded }) {
                 required
                 disabled={isDemo || loading}
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={(e) => updateDraft({ date: e.target.value })}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 disabled:bg-slate-50 disabled:text-slate-400"
               />
             </div>
@@ -151,7 +180,7 @@ export default function QuickAdd({ isDemo = false, onExpenseAdded }) {
                     key={cat}
                     type="button"
                     disabled={isDemo || loading}
-                    onClick={() => setCategory(cat)}
+                    onClick={() => updateDraft({ category: cat })}
                     className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold border transition-colors ${
                       selected
                         ? "border-blue-600 bg-blue-600 text-white shadow-sm"
@@ -180,7 +209,7 @@ export default function QuickAdd({ isDemo = false, onExpenseAdded }) {
               maxLength={200}
               disabled={isDemo || loading}
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => updateDraft({ note: e.target.value })}
               placeholder="e.g. Mess lunch, metro pass..."
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 disabled:bg-slate-50 disabled:text-slate-400"
             />
