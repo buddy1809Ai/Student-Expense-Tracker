@@ -1,5 +1,5 @@
-import React, { useState, useRef } from "react";
-import { formatMonthLabel } from "../api";
+import React, { useState, useEffect, useRef } from "react";
+import { getCurrentIstMonth } from "../api";
 import ProfileMenu from "./ProfileMenu";
 import OverviewCards from "./OverviewCards";
 import RunwayCard from "./RunwayCard";
@@ -9,6 +9,34 @@ import SuggestionsCard from "./SuggestionsCard";
 import WhatIfSlider from "./WhatIfSlider";
 import ExpenseList from "./ExpenseList";
 import QuickAddSheet from "./QuickAddSheet";
+import BottomNav from "./BottomNav";
+
+function formatShortMonthOption(monthStr) {
+  const match = /^(\d{4})-(\d{2})$/.exec(String(monthStr || "").trim());
+  if (!match) return monthStr || "";
+  const utcDate = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(utcDate);
+}
+
+function getRecentMonths(activeMonth) {
+  const current = getCurrentIstMonth();
+  const [yr, mo] = current.split("-").map(Number);
+  const options = [];
+  for (let i = 0; i < 12; i += 1) {
+    const d = new Date(Date.UTC(yr, mo - 1 - i, 1));
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+    options.push(`${y}-${m}`);
+  }
+  if (activeMonth && !options.includes(activeMonth)) {
+    options.unshift(activeMonth);
+  }
+  return options;
+}
 
 export default function MobileLayout({
   user,
@@ -52,9 +80,26 @@ export default function MobileLayout({
   whatIfReduction,
   onWhatIfCategoryChange,
   onWhatIfReductionChange,
+  whatIfCachedKey,
+  whatIfCachedSimulation,
+  onWhatIfCached,
 }) {
+  const [activeTab, setActiveTab] = useState("home");
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const fabButtonRef = useRef(null);
+
+  const monthOptions = getRecentMonths(analyticsMonth);
+
+  // Reset to Home tab whenever signed-in user changes (login, register, demo, sign-out)
+  useEffect(() => {
+    setActiveTab("home");
+    setIsQuickAddOpen(false);
+  }, [user?.id]);
+
+  // Scroll to top smoothly when changing mobile bottom tabs
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab]);
 
   const handleCloseSheet = () => {
     setIsQuickAddOpen(false);
@@ -63,102 +108,120 @@ export default function MobileLayout({
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="px-4 py-3.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-9 w-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+        <div className="px-4 py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="h-8 w-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
               PL
             </div>
-            <div className="min-w-0">
-              <h1 className="text-base font-bold tracking-tight text-slate-900 truncate">
-                PocketLedger
-              </h1>
-              <p className="text-[11px] text-slate-500 truncate">
-                Manage your money. Spend smarter.
-              </p>
-            </div>
+            <h1 className="text-[15px] font-bold tracking-tight text-slate-900 whitespace-nowrap">
+              PocketLedger
+            </h1>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap">
-              {formatMonthLabel(analyticsMonth)}
-            </span>
+            <select
+              aria-label="Select month"
+              value={analyticsMonth}
+              onChange={(e) => onMonthChange?.(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500 focus:bg-white"
+            >
+              {monthOptions.map((m) => (
+                <option key={m} value={m}>
+                  {formatShortMonthOption(m)}
+                </option>
+              ))}
+            </select>
             <ProfileMenu user={user} isDemo={isDemo} onLogout={onLogout} />
           </div>
         </div>
       </header>
 
-      <main className="px-4 py-5 pb-24 space-y-5">
+      <main className="px-4 pt-4 pb-28 space-y-4">
         {isDemo && (
-          <div className="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-800">
-            Viewing the shared <strong>read-only demo student month</strong>. Sign out and
-            register your own account to add, edit, or delete expenses.
+          <div className="rounded-2xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-800 leading-relaxed">
+            Viewing <strong>read-only demo mode</strong>. Sign out and register your own account
+            to add or edit expenses.
           </div>
         )}
 
-        <OverviewCards
-          budgetLoading={budgetLoading}
-          runway={runway}
-          hasMonthlyLimit={hasMonthlyLimit}
-          spentPercent={spentPercent}
-          progressBarWidth={progressBarWidth}
-        />
+        {activeTab === "home" && (
+          <>
+            <OverviewCards
+              budgetLoading={budgetLoading}
+              runway={runway}
+              hasMonthlyLimit={hasMonthlyLimit}
+              spentPercent={spentPercent}
+              progressBarWidth={progressBarWidth}
+            />
 
-        <RunwayCard
-          month={analyticsMonth}
-          data={budgetData}
-          loading={budgetLoading}
-          error={budgetError}
-          isDemo={isDemo}
-          onRetry={onRetryBudget}
-          onBudgetSaved={onDataChanged}
-        />
+            <RunwayCard
+              month={analyticsMonth}
+              data={budgetData}
+              loading={budgetLoading}
+              error={budgetError}
+              isDemo={isDemo}
+              onRetry={onRetryBudget}
+              onBudgetSaved={onDataChanged}
+            />
+          </>
+        )}
 
-        <ChartsPanel
-          summary={summary}
-          loading={summaryLoading}
-          error={summaryError}
-          onRetry={onRetrySummary}
-        />
+        {activeTab === "insights" && (
+          <>
+            <ChartsPanel
+              summary={summary}
+              loading={summaryLoading}
+              error={summaryError}
+              onRetry={onRetrySummary}
+              compactMobile
+            />
 
-        <InsightsCard
-          insights={insights}
-          loading={insightsLoading}
-          error={insightsError}
-          onRetry={onRetryInsights}
-        />
+            <InsightsCard
+              insights={insights}
+              loading={insightsLoading}
+              error={insightsError}
+              onRetry={onRetryInsights}
+            />
 
-        <SuggestionsCard
-          month={analyticsMonth}
-          isDemo={isDemo}
-          data={aiTipsData}
-          loading={aiTipsLoading}
-          error={aiTipsError}
-          onFetch={onFetchAiTips}
-        />
+            <SuggestionsCard
+              month={analyticsMonth}
+              isDemo={isDemo}
+              data={aiTipsData}
+              loading={aiTipsLoading}
+              error={aiTipsError}
+              onFetch={onFetchAiTips}
+            />
 
-        <WhatIfSlider
-          month={analyticsMonth}
-          categoryTotals={summary?.categoryTotals || []}
-          refreshTick={reloadTick}
-          category={whatIfCategory}
-          reduction={whatIfReduction}
-          onCategoryChange={onWhatIfCategoryChange}
-          onReductionChange={onWhatIfReductionChange}
-        />
+            <WhatIfSlider
+              month={analyticsMonth}
+              categoryTotals={summary?.categoryTotals || []}
+              refreshTick={reloadTick}
+              category={whatIfCategory}
+              reduction={whatIfReduction}
+              onCategoryChange={onWhatIfCategoryChange}
+              onReductionChange={onWhatIfReductionChange}
+              cachedKey={whatIfCachedKey}
+              cachedSimulation={whatIfCachedSimulation}
+              onSimulationCached={onWhatIfCached}
+            />
+          </>
+        )}
 
-        <ExpenseList
-          expenses={expenses}
-          loading={listLoading}
-          error={listError}
-          selectedMonth={selectedMonth}
-          selectedCategory={selectedCategory}
-          isDemo={isDemo}
-          onMonthChange={onMonthChange}
-          onCategoryChange={onCategoryChange}
-          onRetry={onRetryExpenses}
-          onChanged={onDataChanged}
-        />
+        {activeTab === "history" && (
+          <ExpenseList
+            expenses={expenses}
+            loading={listLoading}
+            error={listError}
+            selectedMonth={selectedMonth}
+            selectedCategory={selectedCategory}
+            isDemo={isDemo}
+            onMonthChange={onMonthChange}
+            onCategoryChange={onCategoryChange}
+            onRetry={onRetryExpenses}
+            onChanged={onDataChanged}
+          />
+        )}
       </main>
 
       <button
@@ -166,11 +229,23 @@ export default function MobileLayout({
         type="button"
         onClick={() => setIsQuickAddOpen(true)}
         aria-label="Open quick add expense"
-        style={{ bottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}
-        className="fixed right-4 z-40 h-14 w-14 rounded-full bg-blue-600 text-white text-2xl font-bold shadow-lg flex items-center justify-center hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
+        style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
+        className="fixed right-4 z-40 h-14 w-14 rounded-full bg-blue-600 text-white shadow-lg ring-4 ring-white flex items-center justify-center hover:bg-blue-700 focus:outline-none focus:ring-blue-500 transition-colors"
       >
-        +
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          className="h-6 w-6"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
       </button>
+
+      <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
 
       <QuickAddSheet
         open={isQuickAddOpen}

@@ -21,6 +21,7 @@ export default function QuickAdd({
   onDraftChange,
   onExpenseAdded,
   autoFocusAmount = false,
+  embedded = false,
 }) {
   const [localDraft, setLocalDraft] = useState(() => ({
     amount: "",
@@ -86,22 +87,28 @@ export default function QuickAdd({
     }
   };
 
+  const wrapperClass = embedded
+    ? "flex flex-col justify-between"
+    : "h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between";
+
   return (
-    <section className="h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between">
+    <section className={wrapperClass}>
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Quick Add Expense</h2>
-            <p className="text-xs text-slate-500">
-              Enter amount, tap a category, and save in IST
-            </p>
+        {!embedded && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Quick Add Expense</h2>
+              <p className="text-xs text-slate-500">
+                Enter amount, tap a category, and save in IST
+              </p>
+            </div>
+            {isDemo && (
+              <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                Read-Only Demo
+              </span>
+            )}
           </div>
-          {isDemo && (
-            <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-              Read-Only Demo
-            </span>
-          )}
-        </div>
+        )}
 
         {error && (
           <div
@@ -121,7 +128,11 @@ export default function QuickAdd({
           </div>
         )}
 
-        <form id="quick-add-form" onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <form
+          id="quick-add-form"
+          onSubmit={handleSubmit}
+          className={`${embedded ? "mt-1" : "mt-4"} space-y-4`}
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="quick-amount" className="block text-xs font-semibold text-slate-700 mb-1">

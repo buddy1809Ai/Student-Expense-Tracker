@@ -35,11 +35,19 @@ function formatCompactInrAxis(value) {
   return `₹${num}`;
 }
 
+function formatShortMonthTick(monthStr) {
+  const match = /^(\d{4})-(\d{2})$/.exec(String(monthStr || "").trim());
+  if (!match) return monthStr || "";
+  const utcDate = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
+  return new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(utcDate);
+}
+
 export default function ChartsPanel({
   summary = null,
   loading = false,
   error = "",
   onRetry,
+  compactMobile = false,
 }) {
   const categoryTotals = summary?.categoryTotals || [];
   const monthlyTotals = summary?.monthlyTotals || [];
@@ -49,7 +57,7 @@ export default function ChartsPanel({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
       {/* Category Pie Chart */}
-      <section className="h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm min-w-0 flex flex-col justify-between">
+      <section className="h-full rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm min-w-0 flex flex-col justify-between">
         <div>
           <div className="pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -98,7 +106,7 @@ export default function ChartsPanel({
           {!loading && !error && categoryTotals.length > 0 && (
             <div className="mt-4">
               <div className="h-56 w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                   <PieChart>
                     <Pie
                       data={categoryTotals}
@@ -109,6 +117,7 @@ export default function ChartsPanel({
                       innerRadius={52}
                       outerRadius={84}
                       paddingAngle={2}
+                      isAnimationActive={false}
                     >
                       {categoryTotals.map((entry, idx) => (
                         <Cell
@@ -160,7 +169,7 @@ export default function ChartsPanel({
       </section>
 
       {/* 6-Month Bar Chart */}
-      <section className="h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm min-w-0 flex flex-col justify-between">
+      <section className="h-full rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm min-w-0 flex flex-col justify-between">
         <div className="h-full flex flex-col">
           <div className="pb-3 border-b border-slate-100">
             <h2 className="text-base font-bold text-slate-900">6-Month Spending Trend</h2>
@@ -197,11 +206,12 @@ export default function ChartsPanel({
 
           {!loading && !error && hasAnyMonthlySpend && (
             <div className="mt-4 flex-1 min-h-[17rem] w-full">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <BarChart data={monthlyTotals} margin={{ top: 10, right: 10, left: 0, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                   <XAxis
                     dataKey="month"
+                    tickFormatter={compactMobile ? formatShortMonthTick : undefined}
                     tick={{ fontSize: 11, fill: "#64748b" }}
                     axisLine={{ stroke: "#e2e8f0" }}
                     tickLine={false}
@@ -211,7 +221,7 @@ export default function ChartsPanel({
                     tick={{ fontSize: 11, fill: "#64748b" }}
                     axisLine={false}
                     tickLine={false}
-                    width={54}
+                    width={compactMobile ? 44 : 54}
                   />
                   <Tooltip
                     formatter={(value) => [formatInr(value), "Total Spent"]}
@@ -227,6 +237,7 @@ export default function ChartsPanel({
                     fill="#2563eb"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={40}
+                    isAnimationActive={false}
                   />
                 </BarChart>
               </ResponsiveContainer>

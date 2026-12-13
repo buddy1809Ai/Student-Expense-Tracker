@@ -63,9 +63,14 @@ export default function App() {
   // 4b. QuickAdd draft state (keeps typed form fields when sheet closes on desktop resize)
   const [quickAddDraft, setQuickAddDraft] = useState(createInitialQuickAddDraft);
 
-  // 4c. What-If simulator controls (preserves selected category & reduction %)
+  // 4c. What-If simulator controls & cached projection (preserves slider + skips tab refetch)
   const [whatIfCategory, setWhatIfCategory] = useState("Food");
   const [whatIfReduction, setWhatIfReduction] = useState(20);
+  const [whatIfCache, setWhatIfCache] = useState({ key: "", simulation: undefined });
+
+  const handleWhatIfCached = useCallback((key, simulation) => {
+    setWhatIfCache({ key, simulation });
+  }, []);
 
   const handleLogout = useCallback(() => {
     clearStoredToken();
@@ -84,6 +89,7 @@ export default function App() {
     setQuickAddDraft(createInitialQuickAddDraft());
     setWhatIfCategory("Food");
     setWhatIfReduction(20);
+    setWhatIfCache({ key: "", simulation: undefined });
   }, []);
 
   useEffect(() => {
@@ -234,6 +240,7 @@ export default function App() {
     setQuickAddDraft(createInitialQuickAddDraft());
     setWhatIfCategory("Food");
     setWhatIfReduction(20);
+    setWhatIfCache({ key: "", simulation: undefined });
   };
 
   if (authChecking) {
@@ -309,11 +316,14 @@ export default function App() {
     whatIfReduction,
     onWhatIfCategoryChange: setWhatIfCategory,
     onWhatIfReductionChange: setWhatIfReduction,
+    whatIfCachedKey: whatIfCache.key,
+    whatIfCachedSimulation: whatIfCache.simulation,
+    onWhatIfCached: handleWhatIfCached,
   };
 
   return isDesktop ? (
     <DesktopLayout {...sharedLayoutProps} />
   ) : (
-    <MobileLayout {...sharedLayoutProps} />
+    <MobileLayout key={user.id} {...sharedLayoutProps} />
   );
 }

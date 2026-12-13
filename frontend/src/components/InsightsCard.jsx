@@ -14,7 +14,7 @@ export default function InsightsCard({
   onRetry,
 }) {
   return (
-    <section className="h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col">
+    <section className="h-full rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm flex flex-col">
       <div className="pb-4 border-b border-slate-100">
         <h2 className="text-base font-bold text-slate-900">Month-over-Month Insights</h2>
         <p className="text-xs text-slate-500">
@@ -97,11 +97,11 @@ export default function InsightsCard({
               </span>
             </div>
 
-            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-72 md:max-h-60 overflow-y-auto pr-1">
               {insights.categoryChanges.map((row) => (
                 <div
                   key={row.category}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white px-3 md:px-3.5 py-2.5 text-xs"
                 >
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-800 truncate">{row.category}</p>

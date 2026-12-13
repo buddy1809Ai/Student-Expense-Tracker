@@ -57,7 +57,7 @@ export default function RunwayCard({
   const statusMeta = runway ? STATUS_BADGES[runway.status] || STATUS_BADGES.NO_BUDGET : null;
 
   return (
-    <section className="h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between">
+    <section className="h-full rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm flex flex-col justify-between">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
           <div>

@@ -10,10 +10,10 @@ export default function OverviewCards({
 }) {
   if (budgetLoading && !runway) {
     return (
-      <section aria-label="Loading financial overview" className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="h-28 rounded-2xl border border-slate-200 bg-white animate-pulse" />
-        <div className="h-28 rounded-2xl border border-slate-200 bg-white animate-pulse" />
-        <div className="h-28 rounded-2xl border border-slate-200 bg-white animate-pulse" />
+      <section aria-label="Loading financial overview" className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+        <div className="col-span-2 md:col-span-1 h-28 rounded-2xl border border-slate-200 bg-white animate-pulse" />
+        <div className="col-span-1 h-24 md:h-28 rounded-2xl border border-slate-200 bg-white animate-pulse" />
+        <div className="col-span-1 h-24 md:h-28 rounded-2xl border border-slate-200 bg-white animate-pulse" />
       </section>
     );
   }
@@ -23,18 +23,18 @@ export default function OverviewCards({
   }
 
   return (
-    <section aria-label="Financial Overview" className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      {/* Card 1: Daily budget, rest of month (visually highlighted) */}
-      <div className="rounded-2xl border border-blue-200 bg-white p-5 shadow-sm ring-1 ring-blue-100">
+    <section aria-label="Financial Overview" className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+      {/* Card 1: Daily budget, rest of month (highlighted wallet hero card on mobile) */}
+      <div className="col-span-2 md:col-span-1 rounded-2xl border border-blue-200 bg-white p-4 md:p-5 shadow-sm ring-1 ring-blue-100">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-semibold text-blue-700 uppercase tracking-wide">
             Daily budget, rest of month
           </p>
-          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 shrink-0">
             Daily Limit
           </span>
         </div>
-        <p className="mt-2 text-2xl sm:text-3xl font-bold text-blue-600 tabular-nums">
+        <p className="mt-2 text-3xl font-bold text-blue-600 tabular-nums">
           {formatInr(runway.dailyAllowance)}
         </p>
         <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
@@ -51,19 +51,19 @@ export default function OverviewCards({
       </div>
 
       {/* Card 2: Remaining Budget */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+      <div className="col-span-1 min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 md:p-5 shadow-sm">
+        <p className="text-[11px] md:text-xs font-semibold text-slate-500 uppercase tracking-wide">
           Remaining Budget
         </p>
         <p
-          className={`mt-2 text-2xl sm:text-3xl font-bold tabular-nums ${
+          className={`mt-1.5 md:mt-2 text-lg md:text-3xl font-bold tabular-nums ${
             runway.remainingBudget < 0 ? "text-red-600" : "text-slate-900"
           }`}
         >
           {hasMonthlyLimit ? formatInr(runway.remainingBudget) : "Not set"}
         </p>
         {hasMonthlyLimit ? (
-          <div className="mt-2.5 space-y-1.5">
+          <div className="mt-2 md:mt-2.5 space-y-1.5">
             <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${
@@ -76,7 +76,7 @@ export default function OverviewCards({
                 style={{ width: `${progressBarWidth}%` }}
               />
             </div>
-            <p className="text-xs text-slate-500 tabular-nums">
+            <p className="text-[11px] md:text-xs text-slate-500 tabular-nums leading-snug">
               Monthly budget:{" "}
               <span className="font-semibold text-slate-700">
                 {formatInr(runway.monthlyLimit)}
@@ -84,21 +84,21 @@ export default function OverviewCards({
             </p>
           </div>
         ) : (
-          <p className="mt-1.5 text-xs text-slate-500">
-            Set your monthly limit below to track remaining balance.
+          <p className="mt-1.5 text-[11px] md:text-xs text-slate-500 leading-snug">
+            Set your monthly limit below to track balance.
           </p>
         )}
       </div>
 
       {/* Card 3: Total Spent */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+      <div className="col-span-1 min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 md:p-5 shadow-sm">
+        <p className="text-[11px] md:text-xs font-semibold text-slate-500 uppercase tracking-wide">
           Total Spent
         </p>
-        <p className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
+        <p className="mt-1.5 md:mt-2 text-lg md:text-3xl font-bold text-slate-900 tabular-nums">
           {formatInr(runway.totalSpent)}
         </p>
-        <p className="mt-2 text-xs text-slate-500 tabular-nums">
+        <p className="mt-1.5 md:mt-2 text-[11px] md:text-xs text-slate-500 tabular-nums leading-snug">
           {hasMonthlyLimit ? (
             <>
               <span

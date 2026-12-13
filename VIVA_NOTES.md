@@ -115,3 +115,12 @@ Quick viva reference: exact file paths, function/route names, and 2-3 line flow 
   - `frontend/src/components/RunwayCard.jsx` & `frontend/src/index.css` -> uses a `grid-cols-2` 2x2 metric layout on phones, shows `"Budget lasts the whole month"` (`~X days at current pace` subtext) when `daysLeft > daysRemaining`, and enforces `16px` input/select font size below `768px`.
 - **Flow:**
   - Because `App.jsx` mounts only one layout (`DesktopLayout` or `MobileLayout`) and `QuickAddSheet` mounts `<QuickAdd />` only when `open === true`, `#quick-amount` never duplicates in the DOM; lifted `quickAddDraft`, `whatIfCategory`/`Reduction`, and AI tips survive viewport resizes across `768px` cleanly.
+
+---
+
+## 10. Mobile Bottom Tabs & Wallet-Inspired Polish
+- **Files & Components:**
+  - `frontend/src/components/BottomNav.jsx` -> renders a fixed bottom bar (`role="tablist"`, `role="tab"`, `aria-current="page"`) with inline SVG icons for **Home**, **Insights**, and **History**, keeping safe-area bottom clearance (`env(safe-area-inset-bottom)`).
+  - `frontend/src/components/MobileLayout.jsx` -> holds `activeTab` (`"home" | "insights" | "history"`, resetting on `user.id` change and scrolling to top on tab switch), renders a compact single-row mobile header with `PocketLedger`, month selector `<select>`, and `ProfileMenu`, puts `pb-28` main clearance, and elevates the floating `"+"` FAB above `BottomNav`.
+  - `frontend/src/components/OverviewCards.jsx`, `ChartsPanel.jsx`, `ExpenseList.jsx`, `QuickAddSheet.jsx` -> mobile-scoped (`< 768px`) visual upgrades while preserving `DesktopLayout.jsx` and `md:` desktop rules unchanged: full-width highlighted Daily Allowance hero card with 2-column Remaining/Spent pair below, instant Recharts rendering (`isAnimationActive={false}`) with concise month ticks, wallet-style mobile transaction rows (`sm:hidden`), and native-style bottom sheet drag handle + `embedded` `QuickAdd`.
+  - `frontend/src/App.jsx` & `WhatIfSlider.jsx` -> caches the active What-If simulation (`whatIfCache`) alongside lifted AI tips so switching between **Home**, **Insights**, and **History** tabs makes zero redundant API calls or quota burns.

@@ -77,7 +77,7 @@ export default function ExpenseList({
   const filteredTotal = expenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
         <div>
           <h2 className="text-base font-bold text-slate-900">Expense History</h2>
@@ -262,47 +262,92 @@ export default function ExpenseList({
                     </div>
                   </form>
                 ) : (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl px-1 sm:px-2 py-0.5 hover:bg-slate-50/70 transition-colors">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                          {item.category}
-                        </span>
-                        <span className="text-xs text-slate-500 tabular-nums">
-                          {item.dateIst}
+                  <>
+                    {/* Mobile transaction row (Google/Apple Wallet style hierarchy) */}
+                    <div className="sm:hidden space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="inline-flex rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 shrink-0">
+                            {item.category}
+                          </span>
+                          <span className="text-[11px] text-slate-500 tabular-nums truncate">
+                            {item.dateIst}
+                          </span>
+                        </div>
+                        <span className="text-base font-bold text-slate-900 tabular-nums shrink-0">
+                          {formatInr(item.amount)}
                         </span>
                       </div>
-                      <p className="mt-1 text-sm text-slate-800 break-words">
-                        {item.note || <span className="text-slate-400">No note</span>}
-                      </p>
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm text-slate-700 break-words min-w-0">
+                          {item.note || <span className="text-slate-400">No note</span>}
+                        </p>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={isDemo || isBusy}
+                            onClick={() => startEdit(item)}
+                            title={isDemo ? "Read-only in demo mode" : "Edit expense"}
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isDemo || isBusy}
+                            onClick={() => handleDelete(item.id)}
+                            title={isDemo ? "Read-only in demo mode" : "Delete expense"}
+                            className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-45 disabled:cursor-not-allowed"
+                          >
+                            {isBusy ? "..." : "Delete"}
+                          </button>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                      <span className="text-sm font-bold text-slate-900 tabular-nums">
-                        {formatInr(item.amount)}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={isDemo || isBusy}
-                          onClick={() => startEdit(item)}
-                          title={isDemo ? "Read-only in demo mode" : "Edit expense"}
-                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isDemo || isBusy}
-                          onClick={() => handleDelete(item.id)}
-                          title={isDemo ? "Read-only in demo mode" : "Delete expense"}
-                          className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-45 disabled:cursor-not-allowed"
-                        >
-                          {isBusy ? "..." : "Delete"}
-                        </button>
+                    {/* Desktop row (preserved verbatim) */}
+                    <div className="hidden sm:flex sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl px-2 py-0.5 hover:bg-slate-50/70 transition-colors">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                            {item.category}
+                          </span>
+                          <span className="text-xs text-slate-500 tabular-nums">
+                            {item.dateIst}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm text-slate-800 break-words">
+                          {item.note || <span className="text-slate-400">No note</span>}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-3 shrink-0">
+                        <span className="text-sm font-bold text-slate-900 tabular-nums">
+                          {formatInr(item.amount)}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={isDemo || isBusy}
+                            onClick={() => startEdit(item)}
+                            title={isDemo ? "Read-only in demo mode" : "Edit expense"}
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isDemo || isBusy}
+                            onClick={() => handleDelete(item.id)}
+                            title={isDemo ? "Read-only in demo mode" : "Delete expense"}
+                            className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-45 disabled:cursor-not-allowed"
+                          >
+                            {isBusy ? "..." : "Delete"}
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  </>
                 )}
               </div>
             );

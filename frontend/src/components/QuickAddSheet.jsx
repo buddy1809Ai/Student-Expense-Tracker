@@ -93,18 +93,21 @@ export default function QuickAddSheet({
           bottom: viewportStyle.bottom || "0px",
           paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))",
         }}
-        className="fixed inset-x-0 mx-auto w-full max-w-lg rounded-t-3xl border border-slate-200 bg-white shadow-2xl overflow-y-auto px-4 pt-3"
+        className="fixed inset-x-0 mx-auto w-full max-w-lg rounded-t-3xl border border-slate-200 bg-white shadow-2xl overflow-y-auto px-5 pt-2.5"
       >
-        <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-100">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Add Expense
-          </span>
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200" aria-hidden="true" />
+
+        <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Quick Add Expense</h2>
+            <p className="text-xs text-slate-500">Enter amount, tap a category, and save in IST</p>
+          </div>
           <button
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Close quick add sheet"
-            className="h-8 w-8 rounded-full border border-slate-200 bg-slate-50 text-slate-600 text-base font-bold flex items-center justify-center hover:bg-slate-100"
+            className="h-9 w-9 rounded-full border border-slate-200 bg-slate-50 text-slate-600 text-lg font-semibold flex items-center justify-center hover:bg-slate-100 shrink-0"
           >
             &times;
           </button>
@@ -125,6 +128,7 @@ export default function QuickAddSheet({
           onDraftChange={onDraftChange}
           onExpenseAdded={handleSaved}
           autoFocusAmount={!isDemo}
+          embedded
         />
       </div>
     </div>

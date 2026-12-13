@@ -11,6 +11,9 @@ export default function WhatIfSlider({
   reduction: controlledReduction,
   onCategoryChange,
   onReductionChange,
+  cachedSimulation = undefined,
+  cachedKey = "",
+  onSimulationCached,
 }) {
   const [localCategory, setLocalCategory] = useState("Food");
   const [localReduction, setLocalReduction] = useState(20);
@@ -23,6 +26,7 @@ export default function WhatIfSlider({
   const reduction = controlledReduction ?? localReduction;
   const setCategory = onCategoryChange || setLocalCategory;
   const setReduction = onReductionChange || setLocalReduction;
+  const requestKey = `${month}|${category}|${reduction}|${refreshTick}|${retryTick}`;
 
   // Default to highest-spending category if current selection has 0 spend
   useEffect(() => {
@@ -32,8 +36,15 @@ export default function WhatIfSlider({
     }
   }, [categoryTotals, category, setCategory]);
 
-  // Debounce and cancel stale backend simulation requests when dragging slider
+  // Reuse cached projection across tab mounts; otherwise debounce and cancel stale requests
   useEffect(() => {
+    if (cachedKey === requestKey && cachedSimulation !== undefined) {
+      setSimulation(cachedSimulation);
+      setLoading(false);
+      setError("");
+      return undefined;
+    }
+
     let cancelled = false;
     const controller = new AbortController();
     setLoading(true);
@@ -46,7 +57,9 @@ export default function WhatIfSlider({
           { signal: controller.signal }
         );
         if (!cancelled) {
-          setSimulation(res.simulation || null);
+          const nextSim = res.simulation || null;
+          setSimulation(nextSim);
+          onSimulationCached?.(requestKey, nextSim);
         }
       } catch (err) {
         if (err && err.name === "AbortError") {
@@ -67,10 +80,10 @@ export default function WhatIfSlider({
       clearTimeout(timerId);
       controller.abort();
     };
-  }, [month, category, reduction, refreshTick, retryTick]);
+  }, [month, category, reduction, refreshTick, retryTick, requestKey, cachedKey, cachedSimulation, onSimulationCached]);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
         <div>
           <h2 className="text-base font-bold text-slate-900">What-If Simulator</h2>
