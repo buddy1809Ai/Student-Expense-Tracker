@@ -183,7 +183,9 @@ export default function RunwayCard({
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-500 leading-snug">
                       {lastsWholeMonth
-                        ? `~${runway.daysLeft} days at current pace`
+                        ? runway.daysLeft > 365
+                          ? "365+ days at current pace"
+                          : `~${runway.daysLeft} days at current pace`
                         : runway.estimatedExhaustionDate
                         ? `Est. depletion: ${runway.estimatedExhaustionDate}`
                         : "Duration remaining budget can last"}
