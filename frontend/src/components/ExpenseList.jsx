@@ -88,13 +88,13 @@ export default function ExpenseList({
         </div>
 
         <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
             <input
               aria-label="Filter by month"
               type="month"
               value={selectedMonth}
               onChange={(e) => onMonthChange?.(e.target.value)}
-              className="flex-1 sm:flex-initial rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
+              className="min-w-0 flex-1 sm:flex-initial rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
             />
             {selectedMonth && (
               <button

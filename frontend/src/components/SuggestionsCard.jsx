@@ -1,27 +1,16 @@
-import React, { useState, useEffect } from "react";
-import { aiApi, formatCurrencyText } from "../api";
+import React from "react";
+import { formatCurrencyText } from "../api";
 
-export default function SuggestionsCard({ month, isDemo = false }) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    setData(null);
-    setError("");
-  }, [month, isDemo]);
-
-  const handleFetchSuggestions = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await aiApi.suggestions(month);
-      setData(res);
-    } catch (err) {
-      setError(err.message || "suggestions abhi available nahi");
-    } finally {
-      setLoading(false);
-    }
+export default function SuggestionsCard({
+  month,
+  isDemo = false,
+  data = null,
+  loading = false,
+  error = "",
+  onFetch,
+}) {
+  const handleFetchSuggestions = () => {
+    onFetch?.(month);
   };
 
   return (

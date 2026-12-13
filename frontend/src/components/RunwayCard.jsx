@@ -78,7 +78,7 @@ export default function RunwayCard({
         {loading && (
           <div className="mt-4 space-y-3" aria-label="Loading runway">
             <div className="h-14 rounded-xl bg-slate-100 animate-pulse" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               <div className="h-16 rounded-xl bg-slate-100 animate-pulse" />
               <div className="h-16 rounded-xl bg-slate-100 animate-pulse" />
               <div className="h-16 rounded-xl bg-slate-100 animate-pulse" />
@@ -143,10 +143,10 @@ export default function RunwayCard({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-3.5">
                 <p className="text-[11px] font-semibold text-slate-500">Daily Allowance</p>
-                <p className="mt-1 text-lg font-bold text-blue-600 tabular-nums">
+                <p className="mt-1 text-base sm:text-lg font-bold text-blue-600 tabular-nums">
                   {formatInr(runway.dailyAllowance)}
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-500 leading-snug">
@@ -155,9 +155,9 @@ export default function RunwayCard({
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+              <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-3.5">
                 <p className="text-[11px] font-semibold text-slate-500">Daily Burn Rate</p>
-                <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+                <p className="mt-1 text-base sm:text-lg font-bold text-slate-900 tabular-nums">
                   {formatInr(runway.dailyBurnRate)}/day
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-500 leading-snug">
@@ -166,19 +166,35 @@ export default function RunwayCard({
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-                <p className="text-[11px] font-semibold text-slate-500">Estimated Runway</p>
-                <p className="mt-1 text-base font-bold text-slate-900 tabular-nums">
-                  {runway.daysLeft === null ? "No burn yet" : `${runway.daysLeft} days`}
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-500 leading-snug">
-                  {runway.estimatedExhaustionDate
-                    ? `Est. depletion: ${runway.estimatedExhaustionDate}`
-                    : "Duration remaining budget can last"}
-                </p>
-              </div>
+              {(() => {
+                const lastsWholeMonth =
+                  runway.daysLeft !== null &&
+                  runway.daysRemaining > 0 &&
+                  runway.daysLeft > runway.daysRemaining;
+                return (
+                  <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-3.5">
+                    <p className="text-[11px] font-semibold text-slate-500">Estimated Runway</p>
+                    <p className="mt-1 text-sm sm:text-base font-bold text-slate-900 tabular-nums leading-snug">
+                      {runway.daysLeft === null
+                        ? "No burn yet"
+                        : lastsWholeMonth
+                        ? "Budget lasts the whole month"
+                        : `${runway.daysLeft} days`}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-500 leading-snug">
+                      {lastsWholeMonth
+                        ? runway.daysLeft > 365
+                          ? "365+ days at current pace"
+                          : `~${runway.daysLeft} days at current pace`
+                        : runway.estimatedExhaustionDate
+                        ? `Est. depletion: ${runway.estimatedExhaustionDate}`
+                        : "Duration remaining budget can last"}
+                    </p>
+                  </div>
+                );
+              })()}
 
-              <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+              <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-3.5">
                 <p className="text-[11px] font-semibold text-slate-500">Monthly vs Remaining</p>
                 <p
                   className={`mt-1 text-base font-bold tabular-nums ${

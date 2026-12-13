@@ -103,3 +103,15 @@ Quick viva reference: exact file paths, function/route names, and 2-3 line flow 
   - `frontend/src/components/SuggestionsCard.jsx` -> calls `aiApi.suggestions()`, shows `"Sample tips (demo mode)"` for demo or `"AI-generated, financial advice nahi"` for real users
 - **Flow:**
   - Every card displays numbers computed by the Express backend without duplicating formulas in React; updating an expense or budget increments `reloadTick` in `App.jsx` to refresh list, charts, insights, runway, and what-if values together.
+
+---
+
+## 9. Phase 1 Desktop/Mobile Layout Split & Quick Add Sheet
+- **Files & Functions:**
+  - `frontend/src/useIsDesktop.js` -> `useIsDesktop()` reads `window.matchMedia("(min-width: 768px)")` synchronously on initial render, subscribes to resize `change` events, and cleans up on unmount.
+  - `frontend/src/App.jsx` -> holds auth, backend fetches, and grouped lifted UI state (`aiTipsData`/`Loading`/`Error`, `quickAddDraft`, `whatIfCategory`/`Reduction`), then renders either `<DesktopLayout />` or `<MobileLayout />` via props.
+  - `frontend/src/components/DesktopLayout.jsx` & `OverviewCards.jsx` -> preserves exact desktop single-page dashboard + header `Expense History` toggle (`showHistory`).
+  - `frontend/src/components/MobileLayout.jsx` & `QuickAddSheet.jsx` -> hides inline `QuickAdd` on `< 768px`, shows a bottom-right `"+"` button opening a `max-h-[85dvh]` bottom sheet (`visualViewport` keyboard offset, close button, backdrop tap, `Escape`, auto-close on save, read-only banner in demo).
+  - `frontend/src/components/RunwayCard.jsx` & `frontend/src/index.css` -> uses a `grid-cols-2` 2x2 metric layout on phones, shows `"Budget lasts the whole month"` (`~X days at current pace` subtext) when `daysLeft > daysRemaining`, and enforces `16px` input/select font size below `768px`.
+- **Flow:**
+  - Because `App.jsx` mounts only one layout (`DesktopLayout` or `MobileLayout`) and `QuickAddSheet` mounts `<QuickAdd />` only when `open === true`, `#quick-amount` never duplicates in the DOM; lifted `quickAddDraft`, `whatIfCategory`/`Reduction`, and AI tips survive viewport resizes across `768px` cleanly.
