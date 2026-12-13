@@ -30,6 +30,8 @@ export default function App() {
   // 1. Auth & session state
   const [user, setUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(() => Boolean(getStoredToken()));
+  const [authLoadError, setAuthLoadError] = useState("");
+  const [authRetryTick, setAuthRetryTick] = useState(0);
 
   // 2. Active filters & refresh trigger
   const [selectedMonth, setSelectedMonth] = useState(() => getCurrentIstMonth());
@@ -75,6 +77,7 @@ export default function App() {
   const handleLogout = useCallback(() => {
     clearStoredToken();
     setUser(null);
+    setAuthLoadError("");
     setExpenses([]);
     setSummary(null);
     setInsights(null);
@@ -96,18 +99,33 @@ export default function App() {
     const token = getStoredToken();
     if (!token) {
       setAuthChecking(false);
-      return;
+      setAuthLoadError("");
+      return undefined;
     }
 
+    const controller = new AbortController();
     let cancelled = false;
+    setAuthChecking(true);
+    setAuthLoadError("");
+
     authApi
       .me()
       .then((res) => {
-        if (!cancelled) setUser(res.user);
+        if (!cancelled) {
+          setUser(res.user);
+          setAuthLoadError("");
+        }
       })
-      .catch(() => {
-        clearStoredToken();
-        if (!cancelled) setUser(null);
+      .catch((err) => {
+        if (err && err.name === "AbortError") return;
+        console.error("[PocketLedger Auth Check Error]", err?.status || "network", err?.message || err);
+        if (err?.status === 401) {
+          clearStoredToken();
+          if (!cancelled) setUser(null);
+        } else if (!cancelled) {
+          // Preserve stored JWT on temporary server wake-up or network failure so user can retry
+          setAuthLoadError(err?.message || "Cannot reach backend server. Check that backend is running.");
+        }
       })
       .finally(() => {
         if (!cancelled) setAuthChecking(false);
@@ -115,8 +133,9 @@ export default function App() {
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, []);
+  }, [authRetryTick]);
 
   // Reset AI tips when month or signed-in user changes
   useEffect(() => {
@@ -124,80 +143,119 @@ export default function App() {
     setAiTipsError("");
   }, [analyticsMonth, user?.id]);
 
-  const loadExpenses = useCallback(async () => {
-    if (!user) return;
-    setListLoading(true);
-    setListError("");
-    try {
-      const data = await expenseApi.list({
-        month: selectedMonth,
-        category: selectedCategory,
-      });
-      setExpenses(data.expenses || []);
-    } catch (err) {
-      if (err.status === 401) {
-        handleLogout();
-        return;
+  const loadExpenses = useCallback(
+    async (signal) => {
+      if (!user) return;
+      setListLoading(true);
+      setListError("");
+      try {
+        const data = await expenseApi.list(
+          {
+            month: selectedMonth,
+            category: selectedCategory,
+          },
+          { signal }
+        );
+        if (!signal?.aborted) {
+          setExpenses(data.expenses || []);
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        console.error("[PocketLedger Expenses Error]", err?.status || "network", err?.message || err);
+        if (err.status === 401) {
+          handleLogout();
+          return;
+        }
+        setListError(err.message || "Could not load expenses.");
+      } finally {
+        if (!signal?.aborted) {
+          setListLoading(false);
+        }
       }
-      setListError(err.message || "Could not load expenses.");
-    } finally {
-      setListLoading(false);
-    }
-  }, [user, selectedMonth, selectedCategory, handleLogout]);
+    },
+    [user, selectedMonth, selectedCategory, handleLogout]
+  );
 
-  const loadSummary = useCallback(async () => {
-    if (!user) return;
-    setSummaryLoading(true);
-    setSummaryError("");
-    try {
-      const data = await expenseApi.summary(analyticsMonth);
-      setSummary(data);
-    } catch (err) {
-      if (err.status === 401) {
-        handleLogout();
-        return;
+  const loadSummary = useCallback(
+    async (signal) => {
+      if (!user) return;
+      setSummaryLoading(true);
+      setSummaryError("");
+      try {
+        const data = await expenseApi.summary(analyticsMonth, { signal });
+        if (!signal?.aborted) {
+          setSummary(data);
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        console.error("[PocketLedger Summary Error]", err?.status || "network", err?.message || err);
+        if (err.status === 401) {
+          handleLogout();
+          return;
+        }
+        setSummaryError(err.message || "Could not load charts.");
+      } finally {
+        if (!signal?.aborted) {
+          setSummaryLoading(false);
+        }
       }
-      setSummaryError(err.message || "Could not load charts.");
-    } finally {
-      setSummaryLoading(false);
-    }
-  }, [user, analyticsMonth, handleLogout]);
+    },
+    [user, analyticsMonth, handleLogout]
+  );
 
-  const loadInsights = useCallback(async () => {
-    if (!user) return;
-    setInsightsLoading(true);
-    setInsightsError("");
-    try {
-      const data = await expenseApi.insights(analyticsMonth);
-      setInsights(data);
-    } catch (err) {
-      if (err.status === 401) {
-        handleLogout();
-        return;
+  const loadInsights = useCallback(
+    async (signal) => {
+      if (!user) return;
+      setInsightsLoading(true);
+      setInsightsError("");
+      try {
+        const data = await expenseApi.insights(analyticsMonth, { signal });
+        if (!signal?.aborted) {
+          setInsights(data);
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        console.error("[PocketLedger Insights Error]", err?.status || "network", err?.message || err);
+        if (err.status === 401) {
+          handleLogout();
+          return;
+        }
+        setInsightsError(err.message || "Could not load insights.");
+      } finally {
+        if (!signal?.aborted) {
+          setInsightsLoading(false);
+        }
       }
-      setInsightsError(err.message || "Could not load insights.");
-    } finally {
-      setInsightsLoading(false);
-    }
-  }, [user, analyticsMonth, handleLogout]);
+    },
+    [user, analyticsMonth, handleLogout]
+  );
 
-  const loadBudget = useCallback(async () => {
-    if (!user) return;
-    setBudgetLoading(true);
-    setBudgetError("");
-    try {
-      const data = await budgetApi.get(analyticsMonth);
-      setBudgetData(data);
-    } catch (err) {
-      if (err.status === 401) {
-        handleLogout();
-        return;
+  const loadBudget = useCallback(
+    async (signal) => {
+      if (!user) return;
+      setBudgetLoading(true);
+      setBudgetError("");
+      try {
+        const data = await budgetApi.get(analyticsMonth, { signal });
+        if (!signal?.aborted) {
+          setBudgetData(data);
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        console.error("[PocketLedger Budget Error]", err?.status || "network", err?.message || err);
+        if (err.status === 401) {
+          handleLogout();
+          return;
+        }
+        setBudgetError(err.message || "Could not load runway.");
+      } finally {
+        if (!signal?.aborted) {
+          setBudgetLoading(false);
+        }
       }
-      setBudgetError(err.message || "Could not load runway.");
-    } finally {
-      setBudgetLoading(false);
-    }
-  }, [user, analyticsMonth, handleLogout]);
+    },
+    [user, analyticsMonth, handleLogout]
+  );
 
   const handleFetchAiTips = useCallback(
     async (monthToLoad = analyticsMonth) => {
@@ -208,6 +266,7 @@ export default function App() {
         const res = await aiApi.suggestions(monthToLoad);
         setAiTipsData(res);
       } catch (err) {
+        console.error("[PocketLedger AI Tips Error]", err?.status || "network", err?.message || err);
         if (err.status === 401) {
           handleLogout();
           return;
@@ -221,18 +280,23 @@ export default function App() {
   );
 
   useEffect(() => {
-    loadExpenses();
+    const controller = new AbortController();
+    loadExpenses(controller.signal);
+    return () => controller.abort();
   }, [loadExpenses, reloadTick]);
 
   useEffect(() => {
-    loadSummary();
-    loadInsights();
-    loadBudget();
+    const controller = new AbortController();
+    loadSummary(controller.signal);
+    loadInsights(controller.signal);
+    loadBudget(controller.signal);
+    return () => controller.abort();
   }, [loadSummary, loadInsights, loadBudget, reloadTick]);
 
   const handleAuthSuccess = ({ token, user: nextUser }) => {
     setStoredToken(token);
     setUser(nextUser);
+    setAuthLoadError("");
     setSelectedMonth(getCurrentIstMonth());
     setSelectedCategory("All");
     setAiTipsData(null);
@@ -247,6 +311,35 @@ export default function App() {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
         <p className="text-sm font-semibold text-slate-600">Loading your workspace...</p>
+      </div>
+    );
+  }
+
+  if (authLoadError && !user) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center px-4">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <h1 className="text-lg font-bold text-slate-900">Connection Issue</h1>
+          <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5">
+            {authLoadError}
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onClick={() => setAuthRetryTick((n) => n + 1)}
+              className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              Retry Connection
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -286,19 +379,19 @@ export default function App() {
     expenses,
     listLoading,
     listError,
-    onRetryExpenses: loadExpenses,
+    onRetryExpenses: () => loadExpenses(),
     summary,
     summaryLoading,
     summaryError,
-    onRetrySummary: loadSummary,
+    onRetrySummary: () => loadSummary(),
     insights,
     insightsLoading,
     insightsError,
-    onRetryInsights: loadInsights,
+    onRetryInsights: () => loadInsights(),
     budgetData,
     budgetLoading,
     budgetError,
-    onRetryBudget: loadBudget,
+    onRetryBudget: () => loadBudget(),
     runway,
     hasMonthlyLimit,
     spentPercent,

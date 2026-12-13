@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { EXPENSE_CATEGORIES, budgetApi, formatCurrencyText, formatInr } from "../api";
 
 const WHATIF_CATEGORIES = EXPENSE_CATEGORIES.filter((c) => c !== "Uncategorized");
@@ -21,6 +21,7 @@ export default function WhatIfSlider({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryTick, setRetryTick] = useState(0);
+  const hasFetchedOnceRef = useRef(false);
 
   const category = controlledCategory ?? localCategory;
   const reduction = controlledReduction ?? localReduction;
@@ -36,7 +37,7 @@ export default function WhatIfSlider({
     }
   }, [categoryTotals, category, setCategory]);
 
-  // Reuse cached projection across tab mounts; otherwise debounce and cancel stale requests
+  // Reuse cached projection across tab mounts; otherwise debounce slider changes cleanly
   useEffect(() => {
     if (cachedKey === requestKey && cachedSimulation !== undefined) {
       setSimulation(cachedSimulation);
@@ -50,7 +51,10 @@ export default function WhatIfSlider({
     setLoading(true);
     setError("");
 
+    const delayMs = hasFetchedOnceRef.current ? 300 : 0;
+
     const timerId = setTimeout(async () => {
+      hasFetchedOnceRef.current = true;
       try {
         const res = await budgetApi.whatif(
           { category, reduction, month },
@@ -65,6 +69,7 @@ export default function WhatIfSlider({
         if (err && err.name === "AbortError") {
           return;
         }
+        console.error("[PocketLedger What-If Error]", err?.status || "network", err?.message || err);
         if (!cancelled) {
           setError(err.message || "Could not simulate what-if scenario.");
         }
@@ -73,7 +78,7 @@ export default function WhatIfSlider({
           setLoading(false);
         }
       }
-    }, 300);
+    }, delayMs);
 
     return () => {
       cancelled = true;

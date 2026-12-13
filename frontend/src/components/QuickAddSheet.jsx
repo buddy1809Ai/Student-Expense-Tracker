@@ -129,6 +129,7 @@ export default function QuickAddSheet({
           onExpenseAdded={handleSaved}
           autoFocusAmount={!isDemo}
           embedded
+          submitLabel="Save Expense"
         />
       </div>
     </div>

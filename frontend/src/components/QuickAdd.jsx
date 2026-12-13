@@ -22,6 +22,7 @@ export default function QuickAdd({
   onExpenseAdded,
   autoFocusAmount = false,
   embedded = false,
+  submitLabel = "Add Expense",
 }) {
   const [localDraft, setLocalDraft] = useState(() => ({
     amount: "",
@@ -67,6 +68,11 @@ export default function QuickAdd({
       return;
     }
 
+    if (!date) {
+      setError("Select a valid expense date.");
+      return;
+    }
+
     setLoading(true);
     try {
       await expenseApi.create({
@@ -81,6 +87,7 @@ export default function QuickAdd({
       setSavedNotice(true);
       onExpenseAdded?.();
     } catch (err) {
+      console.error("[PocketLedger QuickAdd Error]", err?.status || "network", err?.message || err);
       setError(err.message || "Could not add expense.");
     } finally {
       setLoading(false);
@@ -131,6 +138,7 @@ export default function QuickAdd({
         <form
           id="quick-add-form"
           onSubmit={handleSubmit}
+          noValidate
           className={`${embedded ? "mt-1" : "mt-4"} space-y-4`}
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -232,9 +240,9 @@ export default function QuickAdd({
         type="submit"
         form="quick-add-form"
         disabled={isDemo || loading}
-        className="mt-5 w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+        className="mt-5 w-full min-h-[44px] md:min-h-0 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
       >
-        {loading ? "Saving..." : isDemo ? "Read-Only in Demo" : "Add Expense"}
+        {loading ? "Saving..." : isDemo ? "Read-Only in Demo" : submitLabel}
       </button>
     </section>
   );

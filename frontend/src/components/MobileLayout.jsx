@@ -86,6 +86,7 @@ export default function MobileLayout({
 }) {
   const [activeTab, setActiveTab] = useState("home");
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
+  const [addedNotice, setAddedNotice] = useState(false);
   const fabButtonRef = useRef(null);
 
   const monthOptions = getRecentMonths(analyticsMonth);
@@ -94,7 +95,15 @@ export default function MobileLayout({
   useEffect(() => {
     setActiveTab("home");
     setIsQuickAddOpen(false);
+    setAddedNotice(false);
   }, [user?.id]);
+
+  // Auto-hide mobile expense added toast after a brief confirmation
+  useEffect(() => {
+    if (!addedNotice) return undefined;
+    const timer = setTimeout(() => setAddedNotice(false), 3500);
+    return () => clearTimeout(timer);
+  }, [addedNotice]);
 
   // Scroll to top smoothly when changing mobile bottom tabs
   useEffect(() => {
@@ -104,6 +113,11 @@ export default function MobileLayout({
   const handleCloseSheet = () => {
     setIsQuickAddOpen(false);
     fabButtonRef.current?.focus();
+  };
+
+  const handleMobileExpenseAdded = () => {
+    setAddedNotice(true);
+    onExpenseAdded?.();
   };
 
   return (
@@ -148,6 +162,23 @@ export default function MobileLayout({
           </div>
         )}
 
+        {addedNotice && (
+          <div
+            role="status"
+            className="rounded-2xl border border-green-200 bg-green-50 px-3.5 py-2.5 text-xs font-medium text-green-800 flex items-center justify-between gap-2"
+          >
+            <span>Expense added successfully.</span>
+            <button
+              type="button"
+              onClick={() => setAddedNotice(false)}
+              aria-label="Dismiss notification"
+              className="text-green-700 font-bold px-1"
+            >
+              &times;
+            </button>
+          </div>
+        )}
+
         {activeTab === "home" && (
           <>
             <OverviewCards
@@ -157,6 +188,22 @@ export default function MobileLayout({
               spentPercent={spentPercent}
               progressBarWidth={progressBarWidth}
             />
+
+            <div className="rounded-2xl border border-blue-200 bg-white px-4 py-3 shadow-sm flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-slate-900">Quick Add Expense</p>
+                <p className="text-xs text-slate-500">
+                  {isDemo ? "Preview quick entry form (demo read-only)" : "Log amount, category & note in IST"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsQuickAddOpen(true)}
+                className="shrink-0 min-h-[40px] rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition-colors"
+              >
+                + Quick Add
+              </button>
+            </div>
 
             <RunwayCard
               month={analyticsMonth}
@@ -255,7 +302,7 @@ export default function MobileLayout({
         isDemo={isDemo}
         draft={quickAddDraft}
         onDraftChange={onQuickAddDraftChange}
-        onExpenseAdded={onExpenseAdded}
+        onExpenseAdded={handleMobileExpenseAdded}
         onClose={handleCloseSheet}
       />
     </div>

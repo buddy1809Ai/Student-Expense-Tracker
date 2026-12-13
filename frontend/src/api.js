@@ -74,12 +74,28 @@ export async function apiRequest(path, { method = "GET", body = null, signal } =
     if (err && err.name === "AbortError") {
       throw err;
     }
+    console.error("[PocketLedger API Network Error]", method, path, err?.message || err);
     throw new Error("Cannot reach backend server. Check that backend is running.");
   }
 
-  const data = await response.json().catch(() => ({}));
+  const rawText = await response.text().catch(() => "");
+  let data = {};
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = {};
+    }
+  }
+
   if (!response.ok) {
-    const err = new Error(data.error || `Request failed (${response.status})`);
+    const errorMessage =
+      data.error ||
+      (response.status >= 500
+        ? `Backend server error (${response.status}). Please retry in a moment.`
+        : `Request failed (${response.status})`);
+    console.error("[PocketLedger API HTTP Error]", method, path, response.status, errorMessage);
+    const err = new Error(errorMessage);
     err.status = response.status;
     throw err;
   }
@@ -95,31 +111,31 @@ export const authApi = {
 };
 
 export const expenseApi = {
-  list: ({ month = "", category = "" } = {}) => {
+  list: ({ month = "", category = "" } = {}, { signal } = {}) => {
     const params = new URLSearchParams();
     if (month) params.set("month", month);
     if (category && category !== "All") params.set("category", category);
     const qs = params.toString();
-    return apiRequest(`/expenses${qs ? `?${qs}` : ""}`);
+    return apiRequest(`/expenses${qs ? `?${qs}` : ""}`, { signal });
   },
   create: (payload) => apiRequest("/expenses", { method: "POST", body: payload }),
   update: (id, payload) =>
     apiRequest(`/expenses/${encodeURIComponent(id)}`, { method: "PUT", body: payload }),
   remove: (id) => apiRequest(`/expenses/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  summary: (month = "") => {
+  summary: (month = "", { signal } = {}) => {
     const qs = month ? `?month=${encodeURIComponent(month)}` : "";
-    return apiRequest(`/expenses/summary${qs}`);
+    return apiRequest(`/expenses/summary${qs}`, { signal });
   },
-  insights: (month = "") => {
+  insights: (month = "", { signal } = {}) => {
     const qs = month ? `?month=${encodeURIComponent(month)}` : "";
-    return apiRequest(`/expenses/insights${qs}`);
+    return apiRequest(`/expenses/insights${qs}`, { signal });
   },
 };
 
 export const budgetApi = {
-  get: (month = "") => {
+  get: (month = "", { signal } = {}) => {
     const qs = month ? `?month=${encodeURIComponent(month)}` : "";
-    return apiRequest(`/budget${qs}`);
+    return apiRequest(`/budget${qs}`, { signal });
   },
   save: ({ month = "", monthlyLimit }) =>
     apiRequest("/budget", { method: "PUT", body: { month, monthlyLimit } }),
