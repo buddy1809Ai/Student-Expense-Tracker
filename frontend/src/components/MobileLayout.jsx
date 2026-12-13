@@ -137,7 +137,10 @@ export default function MobileLayout({
         </div>
       </header>
 
-      <main className="px-4 pt-4 pb-28 space-y-4">
+      <main
+        style={{ paddingBottom: "calc(10rem + env(safe-area-inset-bottom))" }}
+        className="px-4 sm:px-5 pt-4 space-y-4"
+      >
         {isDemo && (
           <div className="rounded-2xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-800 leading-relaxed">
             Viewing <strong>read-only demo mode</strong>. Sign out and register your own account
@@ -229,8 +232,8 @@ export default function MobileLayout({
         type="button"
         onClick={() => setIsQuickAddOpen(true)}
         aria-label="Open quick add expense"
-        style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
-        className="fixed right-4 z-40 h-14 w-14 rounded-full bg-blue-600 text-white shadow-lg ring-4 ring-white flex items-center justify-center hover:bg-blue-700 focus:outline-none focus:ring-blue-500 transition-colors"
+        style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom))" }}
+        className="fixed right-4 z-40 h-[52px] w-[52px] rounded-full bg-blue-600 text-white shadow-lg ring-4 ring-white flex items-center justify-center hover:bg-blue-700 focus:outline-none focus:ring-blue-500 transition-colors"
       >
         <svg
           viewBox="0 0 24 24"

@@ -75,7 +75,7 @@ export default function BottomNav({ activeTab = "home", onTabChange }) {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white shadow-[0_-2px_12px_rgba(15,23,42,0.04)]"
     >
-      <div role="tablist" aria-label="Dashboard sections" className="grid grid-cols-3 h-16 max-w-lg mx-auto px-2">
+      <div role="tablist" aria-label="Dashboard sections" className="grid grid-cols-3 h-16 max-w-lg mx-auto px-3">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -86,7 +86,7 @@ export default function BottomNav({ activeTab = "home", onTabChange }) {
               aria-selected={isActive}
               aria-current={isActive ? "page" : undefined}
               onClick={() => onTabChange?.(tab.id)}
-              className="flex flex-col items-center justify-center gap-0.5 focus:outline-none"
+              className="flex flex-col items-center justify-center gap-1 h-full focus:outline-none"
             >
               <span
                 className={`inline-flex items-center justify-center rounded-full px-4 py-1 transition-colors ${
@@ -98,7 +98,7 @@ export default function BottomNav({ activeTab = "home", onTabChange }) {
                 <TabIcon id={tab.id} active={isActive} />
               </span>
               <span
-                className={`text-[11px] leading-none transition-colors ${
+                className={`text-[11px] leading-none tracking-tight transition-colors ${
                   isActive ? "font-semibold text-blue-600" : "font-medium text-slate-500"
                 }`}
               >
